@@ -1,32 +1,53 @@
-//
-//  f3App.swift
-//  f3
-//
-//  Created by Fajarudheen Pullaratt on 06/08/25.
-//
-
 import SwiftUI
+import FirebaseCore
 import SwiftData
+import UIKit
+import FirebaseAuth
+import GoogleSignIn
+import FirebaseFirestore
+
+// Firebase AppDelegate
+class AppDelegate: NSObject, UIApplicationDelegate {
+    func application(
+        _ application: UIApplication,
+        didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey : Any]? = nil
+    ) -> Bool {
+        FirebaseApp.configure()
+        
+        let db = Firestore.firestore()
+        let settings = FirestoreSettings()
+        settings.cacheSettings = PersistentCacheSettings(sizeBytes: NSNumber(value: Int64.max))
+        db.settings = settings
+        
+        
+        return true
+    }
+
+    func application(_ app: UIApplication,
+                     open url: URL,
+                     options: [UIApplication.OpenURLOptionsKey : Any] = [:]) -> Bool {
+        return GIDSignIn.sharedInstance.handle(url)
+    }
+}
 
 @main
 struct f3App: App {
-    var sharedModelContainer: ModelContainer = {
-        let schema = Schema([
-            Item.self,
-        ])
-        let modelConfiguration = ModelConfiguration(schema: schema, isStoredInMemoryOnly: false)
-
-        do {
-            return try ModelContainer(for: schema, configurations: [modelConfiguration])
-        } catch {
-            fatalError("Could not create ModelContainer: \(error)")
-        }
-    }()
+    @UIApplicationDelegateAdaptor(AppDelegate.self) var delegate
+    @StateObject private var authViewModel = AuthViewModel()
+    @StateObject private var router = AppRouter()
 
     var body: some Scene {
         WindowGroup {
-            ContentView()
+            RouterView {
+                if let user = authViewModel.user {
+                    MainView(user: user)
+                        .environmentObject(authViewModel)
+                } else {
+                    LoginView()
+                }
+            }
         }
-        .modelContainer(sharedModelContainer)
+        .environmentObject(authViewModel)
+        .environmentObject(router)
     }
 }
