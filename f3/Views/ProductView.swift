@@ -319,6 +319,9 @@ struct ProductView: View {
         if let variant = viewModel.selectedVariant, !variant.imageUrls.isEmpty {
             return variant.imageUrls
         }
-        return viewModel.product?.variants.first?.imageUrls ?? []
+        if let urls = viewModel.product?.variants.first(where: { !$0.imageUrls.isEmpty })?.imageUrls, !urls.isEmpty {
+            return urls
+        }
+        return []
     }
 }
